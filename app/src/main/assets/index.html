@@ -1,0 +1,1077 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0b0f17" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <title>Zuddd Transfer - Dual-FFT Acoustic Analyzer</title>
+  <style>
+    :root {
+      --bg-main: #090d14;
+      --bg-panel: #111722;
+      --bg-card: #161f2e;
+      --border: #253247;
+      --text-main: #e2e8f0;
+      --text-dim: #7c8da6;
+      --cyan: #00e5ff;
+      --magenta: #e040fb;
+      --green: #00e676;
+      --amber: #ffab00;
+      --red: #ff5252;
+      --accent: #0284c7;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+      font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      background: var(--bg-main);
+      color: var(--text-main);
+      overflow: hidden;
+    }
+
+    .app-shell {
+      display: grid;
+      grid-template-columns: 64px 1fr;
+      grid-template-rows: 46px 1fr 44px;
+      width: 100vw;
+      height: 100vh;
+    }
+
+    /* Sidebar Kiri */
+    .sidebar {
+      grid-row: 1 / 4;
+      grid-column: 1 / 2;
+      background: #0c111a;
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 6px 4px;
+      gap: 4px;
+    }
+
+    .brand-badge {
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 0.6px;
+      color: var(--cyan);
+      background: rgba(0, 229, 255, 0.1);
+      border: 1px solid rgba(0, 229, 255, 0.35);
+      border-radius: 5px;
+      padding: 4px 3px;
+      width: 100%;
+      text-align: center;
+      margin-bottom: 4px;
+    }
+
+    .nav-btn {
+      width: 100%;
+      flex: 1;
+      max-height: 62px;
+      background: transparent;
+      border: 1px solid transparent;
+      border-radius: 6px;
+      color: var(--text-dim);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      font-size: 9px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .nav-btn.active {
+      background: rgba(2, 132, 199, 0.22);
+      border-color: var(--cyan);
+      color: #fff;
+    }
+
+    .nav-btn svg {
+      width: 18px;
+      height: 18px;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 2;
+    }
+
+    /* Top Bar */
+    .topbar {
+      grid-row: 1 / 2;
+      grid-column: 2 / 3;
+      background: var(--bg-panel);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 8px;
+      gap: 6px;
+      overflow-x: auto;
+    }
+
+    .io-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .meter-box {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 5px;
+      padding: 3px 6px;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 112px;
+    }
+
+    .meter-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 9px;
+      font-weight: 700;
+    }
+
+    .meter-bar-bg {
+      width: 62px;
+      height: 5px;
+      background: #080b10;
+      border-radius: 3px;
+      overflow: hidden;
+    }
+
+    .meter-bar-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--green), var(--amber), var(--red));
+      transition: width 0.05s linear;
+    }
+
+    .delay-box {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 5px;
+      padding: 3px 6px;
+      font-size: 10px;
+    }
+
+    .delay-val {
+      color: var(--amber);
+      font-weight: 700;
+      min-width: 78px;
+      text-align: center;
+    }
+
+    .mini-btn {
+      background: #1e293b;
+      border: 1px solid #334155;
+      color: var(--text-main);
+      border-radius: 4px;
+      padding: 3px 6px;
+      font-size: 10px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .mini-btn:active {
+      transform: scale(0.96);
+    }
+
+    .action-group {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      flex-shrink: 0;
+    }
+
+    .btn-capture {
+      background: #0284c7;
+      border: 1px solid #38bdf8;
+      color: #fff;
+      font-weight: 800;
+      font-size: 10px;
+      padding: 5px 9px;
+      border-radius: 5px;
+      cursor: pointer;
+    }
+
+    .btn-play {
+      background: #059669;
+      border: 1px solid #34d399;
+      color: #fff;
+      font-weight: 800;
+      font-size: 10px;
+      padding: 5px 10px;
+      border-radius: 5px;
+      cursor: pointer;
+    }
+
+    .btn-play.running {
+      background: #dc2626;
+      border-color: #f87171;
+    }
+
+    /* Area Grafik Utama */
+    .canvas-area {
+      grid-row: 2 / 3;
+      grid-column: 2 / 3;
+      position: relative;
+      background: #070a10;
+      overflow: hidden;
+    }
+
+    canvas#analyzerCanvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .hud-overlay {
+      position: absolute;
+      top: 6px;
+      right: 10px;
+      background: rgba(11, 15, 23, 0.78);
+      border: 1px solid var(--border);
+      border-radius: 5px;
+      padding: 4px 8px;
+      font-size: 10px;
+      color: var(--text-dim);
+      pointer-events: none;
+      display: flex;
+      gap: 10px;
+    }
+
+    .hud-overlay span b {
+      color: var(--text-main);
+    }
+
+    /* Bottom Control Bar */
+    .bottombar {
+      grid-row: 3 / 4;
+      grid-column: 2 / 3;
+      background: var(--bg-panel);
+      border-top: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      padding: 0 8px;
+      gap: 5px;
+      overflow-x: auto;
+    }
+
+    .ctrl-pill {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      color: var(--text-dim);
+      border-radius: 5px;
+      padding: 5px 8px;
+      font-size: 10px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .ctrl-pill.on-cyan {
+      background: rgba(0, 229, 255, 0.16);
+      border-color: var(--cyan);
+      color: var(--cyan);
+    }
+
+    .ctrl-pill.on-magenta {
+      background: rgba(224, 64, 251, 0.16);
+      border-color: var(--magenta);
+      color: var(--magenta);
+    }
+
+    .ctrl-pill.on-green {
+      background: rgba(0, 230, 118, 0.16);
+      border-color: var(--green);
+      color: var(--green);
+    }
+
+    .ctrl-pill.on-amber {
+      background: rgba(255, 171, 0, 0.18);
+      border-color: var(--amber);
+      color: var(--amber);
+    }
+
+    /* Overlay Warning Portrait */
+    .rotate-hint {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(7, 10, 16, 0.94);
+      z-index: 999;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 20px;
+      gap: 10px;
+    }
+
+    @media (orientation: portrait) {
+      .rotate-hint {
+        display: flex;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="rotate-hint">
+    <div style="font-size: 28px;">📱↻</div>
+    <div style="font-weight: 800; color: #00e5ff; font-size: 16px;">ZUDDD TRANSFER</div>
+    <div style="font-size: 13px; color: #94a3b8; max-width: 280px;">
+      Putar perangkat ke posisi <b>Landscape</b> untuk tampilan Dual-FFT &amp; Phase Analyzer yang optimal.
+    </div>
+    <button class="btn-capture" onclick="document.querySelector('.rotate-hint').style.display='none'">
+      Tetap Lanjut
+    </button>
+  </div>
+
+  <div class="app-shell">
+    <!-- Sidebar Navigasi Mode -->
+    <aside class="sidebar">
+      <div class="brand-badge">ZUDDD</div>
+
+      <button class="nav-btn active" data-mode="transfer">
+        <svg viewBox="0 0 24 24"><polyline points="3 17 9 11 13 15 21 7"></polyline></svg>
+        <span>Transfer</span>
+      </button>
+
+      <button class="nav-btn" data-mode="spectrum">
+        <svg viewBox="0 0 24 24"><line x1="6" y1="20" x2="6" y2="10"></line><line x1="12" y1="20" x2="12" y2="4"></line><line x1="18" y1="20" x2="18" y2="14"></line></svg>
+        <span>Spectrum</span>
+      </button>
+
+      <button class="nav-btn" data-mode="impulse">
+        <svg viewBox="0 0 24 24"><polyline points="2 12 8 12 11 3 14 21 17 12 22 12"></polyline></svg>
+        <span>Impulse</span>
+      </button>
+
+      <button class="nav-btn" data-mode="spl">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"></circle><line x1="12" y1="12" x2="16" y2="8"></line></svg>
+        <span>SPL &amp; Pol</span>
+      </button>
+
+      <button class="nav-btn" data-mode="gen">
+        <svg viewBox="0 0 24 24"><path d="M2 12c2.5-6 5-6 7.5 0s5 6 7.5 0 4.5-6 5 0"></path></svg>
+        <span>SIG Gen</span>
+      </button>
+    </aside>
+
+    <!-- Top Bar Input, Delay & Kontrol -->
+    <header class="topbar">
+      <div class="io-group">
+        <div class="meter-box">
+          <div class="meter-row">
+            <span style="color: var(--cyan);">MEAS (Mic)</span>
+            <div class="meter-bar-bg"><div id="measBar" class="meter-bar-fill"></div></div>
+            <span id="measDb">-∞</span>
+          </div>
+          <div class="meter-row">
+            <span style="color: var(--magenta);">REF (Gen/In)</span>
+            <div class="meter-bar-bg"><div id="refBar" class="meter-bar-fill"></div></div>
+            <span id="refDb">-∞</span>
+          </div>
+        </div>
+
+        <div class="delay-box">
+          <span style="color: var(--text-dim);">DLY:</span>
+          <button class="mini-btn" id="delayMinus">-</button>
+          <span class="delay-val" id="delayReadout">0.00 ms (0.00m)</span>
+          <button class="mini-btn" id="delayPlus">+</button>
+          <button class="mini-btn" id="autoDelayBtn" style="color: var(--amber);">AUTO</button>
+        </div>
+      </div>
+
+      <div class="action-group">
+        <button class="btn-capture" id="captureBtn">CAPTURE</button>
+        <button class="mini-btn" id="clearCaptureBtn">CLR</button>
+        <button class="btn-play" id="startStopBtn">▶ START</button>
+      </div>
+    </header>
+
+    <!-- Area Grafik Utama -->
+    <main class="canvas-area">
+      <canvas id="analyzerCanvas"></canvas>
+      <div class="hud-overlay">
+        <span>Mode: <b id="hudMode">TRANSFER</b></span>
+        <span>Cursor: <b id="hudCursor">1000 Hz | 0.0 dB | 0°</b></span>
+        <span>Coh: <b id="hudCoh">0.00</b></span>
+      </div>
+    </main>
+
+    <!-- Bottom Control Bar -->
+    <footer class="bottombar">
+      <button class="ctrl-pill on-cyan" id="toggleMag">Mag</button>
+      <button class="ctrl-pill on-magenta" id="togglePhase">Phase</button>
+      <button class="ctrl-pill on-green" id="toggleCoh">Coh</button>
+      <button class="ctrl-pill" id="toggleTrace">Ref Trace: OFF</button>
+      <button class="ctrl-pill" id="smoothBtn">Sm: 1/24</button>
+      <button class="ctrl-pill" id="avgBtn">Avg: 4</button>
+      <button class="ctrl-pill" id="zeroBtn">Zero 1kHz</button>
+      <button class="ctrl-pill" id="genToggleBtn">Gen: OFF</button>
+      <button class="ctrl-pill" id="genTypeBtn">Pink Noise</button>
+    </footer>
+  </div>
+
+  <script>
+    (() => {
+      const canvas = document.getElementById('analyzerCanvas');
+      const ctx = canvas.getContext('2d');
+
+      const state = {
+        running: false,
+        mode: 'transfer',
+        showMag: true,
+        showPhase: true,
+        showCoh: true,
+        showCaptured: false,
+        smoothingOptions: [0, 24, 12, 6, 3],
+        smoothIdx: 1,
+        avgOptions: [1, 2, 4, 8, 16],
+        avgIdx: 2,
+        delayMs: 0.0,
+        zeroOffsetDb: 0.0,
+        genOn: false,
+        genTypes: ['Pink Noise', 'White Noise', 'Sine 1kHz', 'Log Sweep'],
+        genTypeIdx: 0,
+        pointerX: -1,
+        pointerY: -1
+      };
+
+      let audioCtx = null;
+      let micStream = null;
+      let measAnalyser = null;
+      let refAnalyser = null;
+      let genNode = null;
+      let genGain = null;
+      const FFT_SIZE = 4096;
+      const BIN_COUNT = FFT_SIZE / 2;
+
+      let measTime = new Float32Array(FFT_SIZE);
+      let refTime = new Float32Array(FFT_SIZE);
+
+      let gxx = new Float32Array(BIN_COUNT);
+      let gyy = new Float32Array(BIN_COUNT);
+      let gxyRe = new Float32Array(BIN_COUNT);
+      let gxyIm = new Float32Array(BIN_COUNT);
+
+      let magDb = new Float32Array(BIN_COUNT);
+      let phaseDeg = new Float32Array(BIN_COUNT);
+      let coherence = new Float32Array(BIN_COUNT);
+      let impulseBuf = new Float32Array(512);
+
+      let capturedMag = null;
+      let capturedPhase = null;
+
+      function resizeCanvas() {
+        const rect = canvas.parentElement.getBoundingClientRect();
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = rect.width * dpr;
+        canvas.height = rect.height * dpr;
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+      window.addEventListener('resize', resizeCanvas);
+      resizeCanvas();
+
+      async function toggleAudio() {
+        const btn = document.getElementById('startStopBtn');
+        if (state.running) {
+          state.running = false;
+          if (audioCtx) {
+            await audioCtx.close();
+            audioCtx = null;
+          }
+          if (micStream) {
+            micStream.getTracks().forEach(t => t.stop());
+            micStream = null;
+          }
+          btn.textContent = '▶ START';
+          btn.classList.remove('running');
+          return;
+        }
+
+        try {
+          audioCtx = new (window.AudioContext || window.webkitAudioContext)({
+            latencyHint: 'interactive'
+          });
+
+          micStream = await navigator.mediaDevices.getUserMedia({
+            audio: {
+              echoCancellation: false,
+              noiseSuppression: false,
+              autoGainControl: false
+            }
+          });
+
+          const micSource = audioCtx.createMediaStreamSource(micStream);
+          measAnalyser = audioCtx.createAnalyser();
+          measAnalyser.fftSize = FFT_SIZE;
+          measAnalyser.smoothingTimeConstant = 0.0;
+          micSource.connect(measAnalyser);
+
+          refAnalyser = audioCtx.createAnalyser();
+          refAnalyser.fftSize = FFT_SIZE;
+          refAnalyser.smoothingTimeConstant = 0.0;
+
+          micSource.connect(refAnalyser);
+          setupGenerator(micSource);
+
+          state.running = true;
+          btn.textContent = '■ STOP';
+          btn.classList.add('running');
+        } catch (err) {
+          alert('Gagal mengakses mikrofon. Pastikan izin mikrofon diberikan: ' + err.message);
+        }
+      }
+
+      function setupGenerator(micSource) {
+        if (!audioCtx) return;
+        if (genNode) {
+          try { genNode.disconnect(); } catch (e) {}
+          genNode = null;
+        }
+
+        genGain = audioCtx.createGain();
+        genGain.gain.value = state.genOn ? 0.25 : 0.0;
+
+        const bufferSize = audioCtx.sampleRate * 2;
+        const noiseBuffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+        const output = noiseBuffer.getChannelData(0);
+        const type = state.genTypes[state.genTypeIdx];
+
+        if (type === 'Pink Noise') {
+          let b0 = 0, b1 = 0, b2 = 0, b3 = 0, b4 = 0, b5 = 0, b6 = 0;
+          for (let i = 0; i < bufferSize; i++) {
+            const white = Math.random() * 2 - 1;
+            b0 = 0.99886 * b0 + white * 0.0555179;
+            b1 = 0.99332 * b1 + white * 0.0750759;
+            b2 = 0.96900 * b2 + white * 0.1538520;
+            b3 = 0.86650 * b3 + white * 0.3104856;
+            b4 = 0.55000 * b4 + white * 0.5329522;
+            b5 = -0.7616 * b5 - white * 0.0168980;
+            output[i] = (b0 + b1 + b2 + b3 + b4 + b5 + b6 + white * 0.5362) * 0.05;
+            b6 = white * 0.115926;
+          }
+        } else if (type === 'White Noise') {
+          for (let i = 0; i < bufferSize; i++) {
+            output[i] = (Math.random() * 2 - 1) * 0.25;
+          }
+        } else if (type === 'Sine 1kHz') {
+          for (let i = 0; i < bufferSize; i++) {
+            output[i] = Math.sin(2 * Math.PI * 1000 * (i / audioCtx.sampleRate)) * 0.35;
+          }
+        } else {
+          const f0 = 20, f1 = 20000, T = 2.0;
+          for (let i = 0; i < bufferSize; i++) {
+            const t = i / audioCtx.sampleRate;
+            const phase = 2 * Math.PI * f0 * T / Math.log(f1 / f0) * (Math.pow(f1 / f0, t / T) - 1);
+            output[i] = Math.sin(phase) * 0.3;
+          }
+        }
+
+        const src = audioCtx.createBufferSource();
+        src.buffer = noiseBuffer;
+        src.loop = true;
+        src.connect(genGain);
+        genGain.connect(audioCtx.destination);
+        src.start();
+        genNode = src;
+
+        try { refAnalyser.disconnect(); } catch (e) {}
+        if (state.genOn) {
+          genGain.connect(refAnalyser);
+        } else if (micSource) {
+          micSource.connect(refAnalyser);
+        }
+      }
+
+      function computeFFT(real, imag) {
+        const n = real.length;
+        let j = 0;
+        for (let i = 0; i < n; i++) {
+          if (i < j) {
+            [real[i], real[j]] = [real[j], real[i]];
+            [imag[i], imag[j]] = [imag[j], imag[i]];
+          }
+          let m = n >> 1;
+          while (m >= 1 && j >= m) {
+            j -= m;
+            m >>= 1;
+          }
+          j += m;
+        }
+        for (let len = 2; len <= n; len <<= 1) {
+          const half = len >> 1;
+          const angle = -2 * Math.PI / len;
+          const wStepRe = Math.cos(angle);
+          const wStepIm = Math.sin(angle);
+          for (let i = 0; i < n; i += len) {
+            let wRe = 1, wIm = 0;
+            for (let k = 0; k < half; k++) {
+              const evenIdx = i + k;
+              const oddIdx = evenIdx + half;
+              const tRe = wRe * real[oddIdx] - wIm * imag[oddIdx];
+              const tIm = wRe * imag[oddIdx] + wIm * real[oddIdx];
+              real[oddIdx] = real[evenIdx] - tRe;
+              imag[oddIdx] = imag[evenIdx] - tIm;
+              real[evenIdx] += tRe;
+              imag[evenIdx] += tIm;
+              const nextWRe = wRe * wStepRe - wIm * wStepIm;
+              wIm = wRe * wStepIm + wIm * wStepRe;
+              wRe = nextWRe;
+            }
+          }
+        }
+      }
+
+      const xRe = new Float32Array(FFT_SIZE);
+      const xIm = new Float32Array(FFT_SIZE);
+      const yRe = new Float32Array(FFT_SIZE);
+      const yIm = new Float32Array(FFT_SIZE);
+
+      function processDSP() {
+        if (!state.running || !measAnalyser || !refAnalyser) return;
+
+        measAnalyser.getFloatTimeDomainData(measTime);
+        refAnalyser.getFloatTimeDomainData(refTime);
+
+        let sumMeas = 0, sumRef = 0;
+        for (let i = 0; i < FFT_SIZE; i++) {
+          sumMeas += measTime[i] * measTime[i];
+          sumRef += refTime[i] * refTime[i];
+        }
+        const rmsMeas = Math.sqrt(sumMeas / FFT_SIZE);
+        const rmsRef = Math.sqrt(sumRef / FFT_SIZE);
+        const dbMeas = 20 * Math.log10(Math.max(rmsMeas, 1e-6));
+        const dbRef = 20 * Math.log10(Math.max(rmsRef, 1e-6));
+
+        document.getElementById('measDb').textContent = dbMeas.toFixed(1) + 'dB';
+        document.getElementById('refDb').textContent = dbRef.toFixed(1) + 'dB';
+        document.getElementById('measBar').style.width = Math.min(100, Math.max(0, (dbMeas + 60) * 1.66)) + '%';
+        document.getElementById('refBar').style.width = Math.min(100, Math.max(0, (dbRef + 60) * 1.66)) + '%';
+
+        for (let i = 0; i < FFT_SIZE; i++) {
+          const w = 0.5 * (1 - Math.cos(2 * Math.PI * i / (FFT_SIZE - 1)));
+          xRe[i] = refTime[i] * w;
+          xIm[i] = 0;
+          yRe[i] = measTime[i] * w;
+          yIm[i] = 0;
+        }
+
+        computeFFT(xRe, xIm);
+        computeFFT(yRe, yIm);
+
+        const avgN = state.avgOptions[state.avgIdx];
+        const alpha = 1 / avgN;
+        const sr = audioCtx.sampleRate;
+        const delaySec = state.delayMs / 1000.0;
+
+        for (let k = 1; k < BIN_COUNT; k++) {
+          const freq = (k * sr) / FFT_SIZE;
+          const theta = -2 * Math.PI * freq * delaySec;
+          const cosT = Math.cos(theta);
+          const sinT = Math.sin(theta);
+
+          const xr = xRe[k] * cosT - xIm[k] * sinT;
+          const xi = xRe[k] * sinT + xIm[k] * cosT;
+          const yr = yRe[k];
+          const yi = yIm[k];
+
+          const pxx = xr * xr + xi * xi + 1e-12;
+          const pyy = yr * yr + yi * yi + 1e-12;
+          const cRe = yr * xr + yi * xi;
+          const cIm = yi * xr - yr * xi;
+
+          gxx[k] = (1 - alpha) * gxx[k] + alpha * pxx;
+          gyy[k] = (1 - alpha) * gyy[k] + alpha * pyy;
+          gxyRe[k] = (1 - alpha) * gxyRe[k] + alpha * cRe;
+          gxyIm[k] = (1 - alpha) * gxyIm[k] + alpha * cIm;
+
+          const hRe = gxyRe[k] / gxx[k];
+          const hIm = gxyIm[k] / gxx[k];
+          const hMag = Math.sqrt(hRe * hRe + hIm * hIm);
+
+          if (state.mode === 'spectrum') {
+            magDb[k] = 10 * Math.log10(pyy / (FFT_SIZE * FFT_SIZE)) + 90;
+          } else {
+            magDb[k] = 20 * Math.log10(Math.max(hMag, 1e-6)) - state.zeroOffsetDb;
+          }
+
+          phaseDeg[k] = Math.atan2(hIm, hRe) * (180 / Math.PI);
+
+          const crossMagSq = gxyRe[k] * gxyRe[k] + gxyIm[k] * gxyIm[k];
+          coherence[k] = Math.min(1, Math.max(0, crossMagSq / (gxx[k] * gyy[k])));
+        }
+
+        for (let lag = 0; lag < impulseBuf.length; lag++) {
+          let corr = 0;
+          for (let n = 0; n < 1024; n++) {
+            corr += measTime[n + lag] * refTime[n];
+          }
+          impulseBuf[lag] = corr / 1024;
+        }
+      }
+
+      function findAutoDelay() {
+        if (!state.running || !audioCtx) return;
+        let maxVal = -1;
+        let bestLag = 0;
+        const maxSearch = Math.min(2048, FFT_SIZE / 2);
+        for (let lag = 0; lag < maxSearch; lag++) {
+          let sum = 0;
+          for (let i = 0; i < 1024; i++) {
+            sum += Math.abs(measTime[i + lag] * refTime[i]);
+          }
+          if (sum > maxVal) {
+            maxVal = sum;
+            bestLag = lag;
+          }
+        }
+        state.delayMs = (bestLag / audioCtx.sampleRate) * 1000;
+        updateDelayReadout();
+      }
+
+      function updateDelayReadout() {
+        const meters = (state.delayMs / 1000) * 343;
+        document.getElementById('delayReadout').textContent =
+          `${state.delayMs.toFixed(2)} ms (${meters.toFixed(2)}m)`;
+      }
+
+      function getSmoothedValue(arr, idx, octFrac) {
+        if (!octFrac || idx <= 1) return arr[idx];
+        const factor = Math.pow(2, 1 / (2 * octFrac));
+        const low = Math.max(1, Math.floor(idx / factor));
+        const high = Math.min(BIN_COUNT - 1, Math.ceil(idx * factor));
+        let sum = 0, count = 0;
+        for (let i = low; i <= high; i++) {
+          sum += arr[i];
+          count++;
+        }
+        return count > 0 ? sum / count : arr[idx];
+      }
+
+      function draw() {
+        processDSP();
+
+        const w = canvas.clientWidth;
+        const h = canvas.clientHeight;
+        ctx.clearRect(0, 0, w, h);
+
+        const padL = 42, padR = 14, padT = 14, padB = 22;
+        const plotW = w - padL - padR;
+        const plotH = h - padT - padB;
+
+        const freqs = [20, 31.5, 50, 100, 200, 500, 1000, 2000, 5000, 10000, 20000];
+        const logMin = Math.log10(20);
+        const logMax = Math.log10(20000);
+        const freqToX = f => padL + ((Math.log10(f) - logMin) / (logMax - logMin)) * plotW;
+
+        ctx.strokeStyle = '#182232';
+        ctx.lineWidth = 1;
+        ctx.font = '10px monospace';
+        ctx.fillStyle = '#64748b';
+        ctx.textAlign = 'center';
+
+        freqs.forEach(f => {
+          const x = freqToX(f);
+          ctx.beginPath();
+          ctx.moveTo(x, padT);
+          ctx.lineTo(x, padT + plotH);
+          ctx.stroke();
+          const label = f >= 1000 ? (f / 1000) + 'k' : f;
+          ctx.fillText(label, x, h - 6);
+        });
+
+        if (state.mode === 'impulse') {
+          drawImpulse(padL, padT, plotW, plotH);
+          requestAnimationFrame(draw);
+          return;
+        }
+
+        if (state.mode === 'spl') {
+          drawSPL(padL, padT, plotW, plotH);
+          requestAnimationFrame(draw);
+          return;
+        }
+
+        const splitY = state.mode === 'transfer' ? padT + plotH * 0.42 : padT;
+        const magTop = state.mode === 'transfer' ? splitY + 14 : padT;
+        const magH = (padT + plotH) - magTop;
+
+        if (state.mode === 'transfer') {
+          const phaseH = splitY - padT;
+          [-180, -90, 0, 90, 180].forEach(deg => {
+            const y = padT + ((180 - deg) / 360) * phaseH;
+            ctx.strokeStyle = deg === 0 ? '#273549' : '#141d2b';
+            ctx.beginPath();
+            ctx.moveTo(padL, y);
+            ctx.lineTo(padL + plotW, y);
+            ctx.stroke();
+            ctx.fillStyle = '#c084fc';
+            ctx.textAlign = 'right';
+            ctx.fillText(deg + '°', padL - 5, y + 3);
+          });
+
+          if (state.showCoh) {
+            ctx.fillStyle = 'rgba(0, 230, 118, 0.08)';
+            ctx.fillRect(padL, splitY, plotW, 14);
+          }
+        }
+
+        const minDb = -24, maxDb = 24;
+        [-24, -18, -12, -6, 0, 6, 12, 18, 24].forEach(db => {
+          const y = magTop + ((maxDb - db) / (maxDb - minDb)) * magH;
+          ctx.strokeStyle = db === 0 ? '#2b3b52' : '#141d2b';
+          ctx.beginPath();
+          ctx.moveTo(padL, y);
+          ctx.lineTo(padL + plotW, y);
+          ctx.stroke();
+          ctx.fillStyle = '#38bdf8';
+          ctx.textAlign = 'right';
+          ctx.fillText((db > 0 ? '+' : '') + db, padL - 5, y + 3);
+        });
+
+        const sr = audioCtx ? audioCtx.sampleRate : 48000;
+        const octFrac = state.smoothingOptions[state.smoothIdx];
+
+        if (state.mode === 'transfer' && state.showCoh) {
+          ctx.beginPath();
+          ctx.strokeStyle = '#00e676';
+          ctx.lineWidth = 1.6;
+          for (let px = 0; px <= plotW; px += 2) {
+            const f = Math.pow(10, logMin + (px / plotW) * (logMax - logMin));
+            const bin = Math.min(BIN_COUNT - 1, Math.max(1, Math.round((f * FFT_SIZE) / sr)));
+            const c = coherence[bin];
+            const y = splitY + 13 - c * 12;
+            if (px === 0) ctx.moveTo(padL + px, y);
+            else ctx.lineTo(padL + px, y);
+          }
+          ctx.stroke();
+        }
+
+        if (state.mode === 'transfer' && state.showPhase) {
+          const phaseH = splitY - padT;
+          ctx.beginPath();
+          ctx.strokeStyle = '#e040fb';
+          ctx.lineWidth = 1.5;
+          let prevY = null;
+          for (let px = 0; px <= plotW; px += 2) {
+            const f = Math.pow(10, logMin + (px / plotW) * (logMax - logMin));
+            const bin = Math.min(BIN_COUNT - 1, Math.max(1, Math.round((f * FFT_SIZE) / sr)));
+            const deg = getSmoothedValue(phaseDeg, bin, octFrac);
+            const y = padT + ((180 - deg) / 360) * phaseH;
+            if (prevY === null || Math.abs(y - prevY) > phaseH * 0.6) {
+              ctx.moveTo(padL + px, y);
+            } else {
+              ctx.lineTo(padL + px, y);
+            }
+            prevY = y;
+          }
+          ctx.stroke();
+        }
+
+        if (state.showCaptured && capturedMag) {
+          ctx.beginPath();
+          ctx.strokeStyle = '#ffab00';
+          ctx.lineWidth = 1.4;
+          for (let px = 0; px <= plotW; px += 2) {
+            const f = Math.pow(10, logMin + (px / plotW) * (logMax - logMin));
+            const bin = Math.min(BIN_COUNT - 1, Math.max(1, Math.round((f * FFT_SIZE) / sr)));
+            const val = Math.max(minDb, Math.min(maxDb, capturedMag[bin]));
+            const y = magTop + ((maxDb - val) / (maxDb - minDb)) * magH;
+            if (px === 0) ctx.moveTo(padL + px, y);
+            else ctx.lineTo(padL + px, y);
+          }
+          ctx.stroke();
+        }
+
+        if (state.showMag) {
+          ctx.beginPath();
+          ctx.strokeStyle = '#00e5ff';
+          ctx.lineWidth = 1.8;
+          for (let px = 0; px <= plotW; px += 2) {
+            const f = Math.pow(10, logMin + (px / plotW) * (logMax - logMin));
+            const bin = Math.min(BIN_COUNT - 1, Math.max(1, Math.round((f * FFT_SIZE) / sr)));
+            const smDb = getSmoothedValue(magDb, bin, octFrac);
+            const val = Math.max(minDb, Math.min(maxDb, smDb));
+            const y = magTop + ((maxDb - val) / (maxDb - minDb)) * magH;
+            if (px === 0) ctx.moveTo(padL + px, y);
+            else ctx.lineTo(padL + px, y);
+          }
+          ctx.stroke();
+        }
+
+        if (state.pointerX >= padL && state.pointerX <= padL + plotW) {
+          const ratio = (state.pointerX - padL) / plotW;
+          const f = Math.pow(10, logMin + ratio * (logMax - logMin));
+          const bin = Math.min(BIN_COUNT - 1, Math.max(1, Math.round((f * FFT_SIZE) / sr)));
+          ctx.strokeStyle = 'rgba(255,255,255,0.28)';
+          ctx.beginPath();
+          ctx.moveTo(state.pointerX, padT);
+          ctx.lineTo(state.pointerX, padT + plotH);
+          ctx.stroke();
+
+          document.getElementById('hudCursor').textContent =
+            `${Math.round(f)} Hz | ${magDb[bin].toFixed(1)} dB | ${Math.round(phaseDeg[bin])}°`;
+          document.getElementById('hudCoh').textContent = coherence[bin].toFixed(2);
+        }
+
+        requestAnimationFrame(draw);
+      }
+
+      function drawImpulse(padL, padT, plotW, plotH) {
+        const midY = padT + plotH / 2;
+        ctx.strokeStyle = '#263449';
+        ctx.beginPath();
+        ctx.moveTo(padL, midY);
+        ctx.lineTo(padL + plotW, midY);
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.strokeStyle = '#00e676';
+        ctx.lineWidth = 1.6;
+        for (let i = 0; i < impulseBuf.length; i++) {
+          const x = padL + (i / impulseBuf.length) * plotW;
+          const y = midY - Math.max(-1, Math.min(1, impulseBuf[i] * 8)) * (plotH * 0.45);
+          if (i === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        }
+        ctx.stroke();
+      }
+
+      function drawSPL(padL, padT, plotW, plotH) {
+        const valText = document.getElementById('measDb').textContent;
+        ctx.fillStyle = '#00e5ff';
+        ctx.font = 'bold 48px monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText(`REL LEVEL: ${valText}`, padL + plotW / 2, padT + plotH * 0.45);
+        ctx.fillStyle = '#94a3b8';
+        ctx.font = '13px sans-serif';
+        ctx.fillText('Gunakan sumber referensi 94 dB SPL untuk kalibrasi absolut', padL + plotW / 2, padT + plotH * 0.62);
+      }
+
+      document.getElementById('startStopBtn').addEventListener('click', toggleAudio);
+
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+          state.mode = btn.dataset.mode;
+          document.getElementById('hudMode').textContent = state.mode.toUpperCase();
+        });
+      });
+
+      document.getElementById('delayMinus').addEventListener('click', () => {
+        state.delayMs = Math.max(0, state.delayMs - 0.1);
+        updateDelayReadout();
+      });
+
+      document.getElementById('delayPlus').addEventListener('click', () => {
+        state.delayMs += 0.1;
+        updateDelayReadout();
+      });
+
+      document.getElementById('autoDelayBtn').addEventListener('click', findAutoDelay);
+
+      document.getElementById('captureBtn').addEventListener('click', () => {
+        capturedMag = new Float32Array(magDb);
+        capturedPhase = new Float32Array(phaseDeg);
+        state.showCaptured = true;
+        const btn = document.getElementById('toggleTrace');
+        btn.textContent = 'Ref Trace: ON';
+        btn.classList.add('on-amber');
+      });
+
+      document.getElementById('clearCaptureBtn').addEventListener('click', () => {
+        capturedMag = null;
+        capturedPhase = null;
+        state.showCaptured = false;
+        const btn = document.getElementById('toggleTrace');
+        btn.textContent = 'Ref Trace: OFF';
+        btn.classList.remove('on-amber');
+      });
+
+      document.getElementById('toggleMag').addEventListener('click', e => {
+        state.showMag = !state.showMag;
+        e.target.classList.toggle('on-cyan', state.showMag);
+      });
+
+      document.getElementById('togglePhase').addEventListener('click', e => {
+        state.showPhase = !state.showPhase;
+        e.target.classList.toggle('on-magenta', state.showPhase);
+      });
+
+      document.getElementById('toggleCoh').addEventListener('click', e => {
+        state.showCoh = !state.showCoh;
+        e.target.classList.toggle('on-green', state.showCoh);
+      });
+
+      document.getElementById('toggleTrace').addEventListener('click', e => {
+        if (!capturedMag) return;
+        state.showCaptured = !state.showCaptured;
+        e.target.textContent = state.showCaptured ? 'Ref Trace: ON' : 'Ref Trace: OFF';
+        e.target.classList.toggle('on-amber', state.showCaptured);
+      });
+
+      document.getElementById('smoothBtn').addEventListener('click', e => {
+        state.smoothIdx = (state.smoothIdx + 1) % state.smoothingOptions.length;
+        const val = state.smoothingOptions[state.smoothIdx];
+        e.target.textContent = val === 0 ? 'Sm: OFF' : `Sm: 1/${val}`;
+      });
+
+      document.getElementById('avgBtn').addEventListener('click', e => {
+        state.avgIdx = (state.avgIdx + 1) % state.avgOptions.length;
+        e.target.textContent = `Avg: ${state.avgOptions[state.avgIdx]}`;
+      });
+
+      document.getElementById('zeroBtn').addEventListener('click', () => {
+        const sr = audioCtx ? audioCtx.sampleRate : 48000;
+        const bin1k = Math.round((1000 * FFT_SIZE) / sr);
+        state.zeroOffsetDb += magDb[bin1k];
+      });
+
+      document.getElementById('genToggleBtn').addEventListener('click', e => {
+        state.genOn = !state.genOn;
+        e.target.textContent = state.genOn ? 'Gen: ON' : 'Gen: OFF';
+        e.target.classList.toggle('on-amber', state.genOn);
+        if (audioCtx) setupGenerator(null);
+      });
+
+      document.getElementById('genTypeBtn').addEventListener('click', e => {
+        state.genTypeIdx = (state.genTypeIdx + 1) % state.genTypes.length;
+        e.target.textContent = state.genTypes[state.genTypeIdx];
+        if (audioCtx && state.genOn) setupGenerator(null);
+      });
+
+      canvas.addEventListener('pointermove', e => {
+        const rect = canvas.getBoundingClientRect();
+        state.pointerX = e.clientX - rect.left;
+        state.pointerY = e.clientY - rect.top;
+      });
+
+      requestAnimationFrame(draw);
+    })();
+  </script>
+</body>
+</html>
